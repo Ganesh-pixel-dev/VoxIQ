@@ -1,5 +1,8 @@
 """Download 40 LibriSpeech test-clean utterances (streamed, a few MB) to eval/data."""
-import json, pathlib, soundfile as sf
+import json
+import pathlib
+
+import soundfile as sf
 from datasets import load_dataset
 
 out = pathlib.Path(__file__).parent / "data"

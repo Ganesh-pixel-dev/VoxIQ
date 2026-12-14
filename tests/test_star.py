@@ -1,4 +1,4 @@
-from voxiq.star import label_sentence, summarise
+from voxiq.star import label_parts, label_sentence, summarise
 
 GOOD = [
     "Last year I was in my final year project team at college.",
@@ -38,3 +38,14 @@ def test_numbers_count_as_result_evidence():
 def test_empty_input():
     s = summarise([])
     assert s["missing"] == ["Situation", "Task", "Action", "Result"]
+
+
+def test_one_sentence_can_hold_two_parts():
+    assert [p for p, _ in label_parts("During the hackathon I wrote the parser.")] == ["Situation", "Action"]
+    s = summarise(["I built the API and as a result latency dropped 40%."])
+    assert s["parts"]["Action"]["present"] and s["parts"]["Result"]["present"]
+
+
+def test_overlapping_cues_count_once():
+    assert label_parts("I wanted to learn Rust.") == [("Task", "I wanted to")]
+    assert label_parts("I reduced the load time.") == [("Result", "reduced")]

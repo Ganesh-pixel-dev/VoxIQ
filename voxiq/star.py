@@ -31,13 +31,28 @@ _RULES = [
 RULES = [(part, re.compile(rx, re.I)) for part, rx in _RULES]
 
 
+def label_parts(sentence: str) -> list:
+    """Every part a sentence shows, as [(part, cue)], in rule order (Result, Task, Situation, Action).
+
+    One sentence can carry several parts ("During the hackathon I wrote the parser" is Situation and
+    Action). A cue that overlaps a cue already taken is skipped, so "I wanted to" is Task only, not
+    also Action through "wanted".
+    """
+    out, taken = [], []
+    for part, rx in RULES:
+        for m in rx.finditer(sentence):
+            if any(m.start() < b and a < m.end() for a, b in taken):
+                continue
+            out.append((part, m.group(0).strip()))
+            taken.append(m.span())
+            break
+    return out
+
+
 def label_sentence(sentence: str):
     """Return (part, cue) for the first matching rule, or (None, '')."""
-    for part, rx in RULES:
-        m = rx.search(sentence)
-        if m:
-            return part, m.group(0).strip()
-    return None, ""
+    found = label_parts(sentence)
+    return found[0] if found else (None, "")
 
 
 @dataclass
@@ -46,26 +61,32 @@ class Labelled:
     text: str
     part: str | None
     cue: str
+    all: list
 
 
 def label_all(sentences: list) -> list:
-    return [Labelled(i, s, *label_sentence(s)) for i, s in enumerate(sentences)]
+    out = []
+    for i, s in enumerate(sentences):
+        found = label_parts(s)
+        part, cue = found[0] if found else (None, "")
+        out.append(Labelled(i, s, part, cue, found))
+    return out
 
 
 def summarise(sentences: list) -> dict:
     labelled = label_all(sentences)
     parts = {}
     for p in PARTS:
-        ev = [l for l in labelled if l.part == p]
+        ev = [(lab, cue) for lab in labelled for part, cue in lab.all if part == p]
         parts[p] = {
             "present": bool(ev),
             "explain": EXPLAIN[p],
-            "sentences": [{"index": l.index, "text": l.text, "cue": l.cue} for l in ev],
+            "sentences": [{"index": lab.index, "text": lab.text, "cue": cue} for lab, cue in ev],
         }
     missing = [p for p in PARTS if not parts[p]["present"]]
     return {
         "parts": parts,
         "missing": missing,
         "present_count": len(PARTS) - len(missing),
-        "labels": [{"index": l.index, "part": l.part, "cue": l.cue} for l in labelled],
+        "labels": [{"index": lab.index, "part": lab.part, "cue": lab.cue, "parts": [p for p, _ in lab.all]} for lab in labelled],
     }

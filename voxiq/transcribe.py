@@ -1,4 +1,5 @@
 """Speech to text with word timestamps, using faster-whisper (CTranslate2)."""
+import logging
 import threading
 from dataclasses import dataclass
 
@@ -7,7 +8,11 @@ from .fillers import Word
 
 # Whisper tends to drop "um" and "uh" because its training transcripts are clean.
 # A prompt that contains them nudges it to keep them. It helps, it does not guarantee.
-PROMPT = "Um, so, uh, I think, like, you know, basically it was, uh, actually this."
+# Only sound fillers are in the prompt: real words such as "like" or "basically" were left out so the
+# prompt cannot prime Whisper to write them when they were not said (not measured either way).
+PROMPT = "Um, so, uh, I think it was, hmm, the first one, uh, yes."
+SAMPLE_RATE = 16000  # Whisper works on 16 kHz mono
+log = logging.getLogger("voxiq")
 
 
 class AudioError(ValueError):
@@ -18,7 +23,7 @@ class AudioError(ValueError):
 class Transcript:
     words: list
     duration: float  # seconds of audio
-    audio: object = None  # 16 kHz mono float array, kept so the app can store a seekable WAV
+    audio: object = None  # SAMPLE_RATE mono float array, kept so the app can store a seekable WAV
 
 
 class Transcriber:
@@ -39,7 +44,7 @@ class Transcriber:
             except Exception as e:
                 if self.requested == "cuda":
                     raise
-                print(f"CUDA unavailable for Whisper ({type(e).__name__}), using CPU.")
+                log.warning("CUDA unavailable for Whisper (%s), using CPU.", type(e).__name__)
         self._model = WhisperModel(self.model_name, device="cpu", compute_type="int8")
         self.device = "cpu"
 
@@ -53,10 +58,10 @@ class Transcriber:
     def transcribe(self, path: str) -> Transcript:
         from faster_whisper import decode_audio
         try:
-            audio = decode_audio(path, sampling_rate=16000)
+            audio = decode_audio(path, sampling_rate=SAMPLE_RATE)
         except Exception as e:
             raise AudioError("I could not decode this audio file. Try WAV, MP3, M4A, OGG or WebM.") from e
-        duration = len(audio) / 16000
+        duration = len(audio) / SAMPLE_RATE
         if duration < config.MIN_AUDIO_SECONDS:
             raise AudioError(f"The recording is {duration:.1f}s. Answers need at least {config.MIN_AUDIO_SECONDS}s.")
         if duration > config.MAX_AUDIO_SECONDS:
@@ -64,7 +69,16 @@ class Transcriber:
         with self._lock:
             if self._model is None:
                 self._load()
-            words = self._run(audio)
+            try:
+                words = self._run(audio)
+            except RuntimeError as e:
+                # CUDA can load fine and still fail on the first real run (missing cuBLAS/cuDNN, out of memory).
+                if self.device != "cuda" or self.requested != "auto":
+                    raise
+                log.warning("Whisper failed on CUDA (%s), switching to CPU.", e)
+                self.requested = "cpu"
+                self._load()
+                words = self._run(audio)
         if len(words) < 3:
             raise AudioError("I could not hear any speech in this recording. Check the microphone and try again.")
         return Transcript(words, duration, audio)

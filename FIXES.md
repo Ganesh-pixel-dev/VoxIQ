@@ -2,13 +2,9 @@
 
 ## How to review
 
-VoxIQ has no git repo (and I did not create one). The original is untouched at `C:/Users/LENOVO/projects/_backups/VoxIQ-before-upgrade-2026-10-06`.
+*Update, December 2026:* VoxIQ is now a git repository; use `git log` to see changes. The old code that was kept under `_old/` was removed from the folder and is in the git history (commit `88cd87b`). Later fixes are recorded in `LOG.md`.
 
-- See what changed: compare the two folders, for example `diff -rq "<backup>" "<this folder>" --exclude=.venv --exclude=__pycache__`.
-- Old code is kept inside this folder under `_old/` (old modules, old frontend, the generated dataset).
-- Throw everything away: delete this folder's contents and copy the backup back. (Do this only if you are sure; `.venv/`, `data/` and `eval/data/` are mine and are not in the backup.)
-
-No git commits were made, as agreed.
+At the time of this upgrade (October 2026) there was no git repo. The original is at `C:/Users/LENOVO/projects/_backups/VoxIQ-before-upgrade-2026-10-06`.
 
 ## What was broken (audit of the old version)
 
@@ -27,7 +23,7 @@ No git commits were made, as agreed.
 ## What I changed
 
 - Removed the single score and the random forest (moved to `_old/`). Replaced with five checks, each with a status, a reason, the threshold and the evidence: pace, fillers, STAR, job description coverage, length. There is no overall grade.
-- New filler detector (`voxiq/fillers.py`) with context rules for actually, like, you know, literally, kind of, sort of, na, right, plus always-counted words (um, uh, basically, so basically, matlab and others). The list is a JSON file you can edit (`VOXIQ_FILLERS_FILE`). 32 test cases, including non-filler uses.
+- New filler detector (`voxiq/fillers.py`) with context rules for actually, like, you know, literally, kind of, sort of, na, right, plus always-counted words (um, uh, basically, so basically and others; matlab was moved to the context rules in December 2026, see `LOG.md`). The list is a JSON file you can edit (`VOXIQ_FILLERS_FILE`). 32 test cases, including non-filler uses.
 - STAR now uses cue phrases (shown next to each sentence) instead of the zero-shot model. Fillers are removed from a sentence before matching, so "I, um, wrote" still counts as an Action.
 - Job description coverage: skills from the JD (vocabulary plus repeated keywords) against the sentences you said, with the sentence as evidence.
 - Résumé upload (PDF, DOCX, TXT), parsed into numbered lines. Questions are generated per project by a local Ollama model, so a question can only use that project's own lines, and every question shows its source line. Unusable model output becomes a template question labelled "template". Without Ollama the whole list is templates, with a visible note.
@@ -67,7 +63,7 @@ No git commits were made, as agreed.
 - Dropped the librosa pitch features and spaCy. They fed only the old score. Fewer dependencies.
 - No overall number anywhere, even a "readiness" one. Each check says what it measured and why.
 - Thresholds (120 to 160 wpm, 3 fillers per minute, 60 to 120 s, 60% of JD requirements) are mine, from general coaching advice, and the UI says so.
-- Torch stays in requirements only because ctranslate2 finds its CUDA DLLs through it on Windows. CPU-only users can drop it.
+- Torch is needed only because ctranslate2 finds its CUDA DLLs through it on Windows. Since December 2026 it is in `requirements-gpu.txt`, not the main requirements.
 - Licences: all dependencies are MIT, BSD or Apache. Nothing AGPL or GPL.
 - Used Python's global packages through `--system-site-packages` in the venv to avoid re-downloading PyTorch. A broken TensorFlow install on this machine breaks `transformers`, which is one more reason the app no longer imports it.
 

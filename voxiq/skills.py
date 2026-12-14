@@ -2,6 +2,10 @@
 
 Used to pull requirements out of a job description and to spot them in a spoken answer, where
 Whisper may write "node js" or "sequel". Add your own lines; the match is on whole words.
+
+Some aliases are also everyday English ("the rest of", "spring semester", "express my ideas",
+"excel at"). Those are listed in AMBIGUOUS and only count when they look like the technology:
+capitalised in the middle of a sentence, written in capitals, or next to a tech word (see jd.py).
 """
 SKILLS = {
     "Python": ["python"], "Java": ["java"], "JavaScript": ["javascript", "java script", "js"],
@@ -31,3 +35,12 @@ SKILLS = {
     "Redis": ["redis"], "Kafka": ["kafka"], "Microservices": ["microservices", "microservice"],
     "System design": ["system design"], "Performance": ["performance", "optimization", "optimisation", "optimized", "optimised"],
 }
+
+AMBIGUOUS = {"rest", "spring", "express", "node", "excel", "swift", "react", "rust", "flask", "go", "angular"}
+TECH_NEXT = {
+    "api", "apis", "ful", "service", "services", "endpoint", "endpoints", "boot", "framework", "mvc", "js",
+    "server", "servers", "backend", "frontend", "app", "apps", "application", "applications", "native", "hooks",
+    "component", "components", "sheet", "sheets", "spreadsheet", "spreadsheets", "formula", "formulas", "macros",
+    "ui", "code", "developer", "development", "router", "middleware", "library", "module", "modules", "package",
+}
+TECH_PREV = {"using", "used", "use", "with", "learnt", "learned", "learning", "know", "ms", "microsoft", "in-house"}

@@ -111,7 +111,9 @@ def jd_check(cov):
             "evidence": cov}
 
 
-def length_check(duration):
+def length_check(words, duration):
+    # like pace, measured from the first word to the last, so silence before and after the answer is not counted
+    duration = _speech_minutes(words, duration) * 60
     lo, hi = config.LENGTH_RANGE
     status = "met" if lo <= duration <= hi else ("close" if lo - 20 <= duration <= hi + 30 else "miss")
     if duration < lo:
@@ -122,7 +124,8 @@ def length_check(duration):
         reason = f"{duration:.0f} seconds is inside the {lo} to {hi} second range."
     return {"key": "length", "title": "Length", "status": status, "value": round(duration), "unit": "seconds",
             "reason": reason,
-            "threshold": f"Target {lo} to {hi} seconds for a behavioural question. Short factual questions can be shorter.",
+            "threshold": (f"Target {lo} to {hi} seconds for a behavioural question, from your first word to your last. "
+                          "Short factual questions can be shorter."),
             "evidence": {"seconds": round(duration, 1)}}
 
 
@@ -132,17 +135,17 @@ def analyse(words: list, duration: float, job_description: str = "", filler_conf
     filler_idx = {i for f in found for i in range(f.first, f.last + 1)}
     # cues are matched on the sentence without its fillers, so "I, um, wrote" still reads as "I wrote"
     sentences = [_without_fillers(words, a, b, filler_idx) for a, b in spans]
-    keep = [(s, sp) for s, sp in zip(sentences, spans) if s]
+    keep = [(s, sp) for s, sp in zip(sentences, spans, strict=True) if s]
     sentences, spans = [k[0] for k in keep], [k[1] for k in keep]
     star_summary = star.summarise(sentences)
     cov = jd.coverage(job_description, sentences)
     return {
         "transcript": " ".join(w.text for w in words),
         "words": [{"t": w.text, "s": round(w.start, 2), "e": round(w.end, 2), "f": i in filler_idx} for i, w in enumerate(words)],
-        "sentences": [{"text": t, "first": a, "last": b} for t, (a, b) in zip(sentences, spans)],
+        "sentences": [{"text": t, "first": a, "last": b} for t, (a, b) in zip(sentences, spans, strict=True)],
         "duration": round(duration, 1),
         "checks": [pace(words, duration), filler_check(words, found, duration), star_check(star_summary),
-                   jd_check(cov), length_check(duration)],
+                   jd_check(cov), length_check(words, duration)],
     }
 
 

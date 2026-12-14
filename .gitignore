@@ -7,3 +7,12 @@ eval/data/
 .pytest_cache/
 *.db
 *.sqlite3
+# personal files that sometimes land in the project folder
+Gmail - *.pdf
+Gmail - *.PDF
+# your own recordings for eval/my_voice.py
+eval/my_voice/*.wav
+eval/my_voice/*.txt
+eval/my_voice/*.m4a
+eval/my_voice/*.mp3
+eval/my_voice/*.webm

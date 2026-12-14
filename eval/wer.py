@@ -1,7 +1,12 @@
 """Word error rate of faster-whisper models on the LibriSpeech test-clean sample in eval/data."""
-import json, pathlib, re, sys, time
-import torch  # noqa: puts torch CUDA DLLs on the path for ctranslate2
+import json
+import pathlib
+import re
+import sys
+import time
+
 import jiwer
+import torch  # noqa: F401  (puts torch CUDA DLLs on the path for ctranslate2)
 from faster_whisper import WhisperModel
 
 data = pathlib.Path(__file__).parent / "data"
