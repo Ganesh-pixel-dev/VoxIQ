@@ -1,0 +1,5 @@
+# Word error rate scripts (eval/) and screenshots (tools/screenshots.py).
+-r requirements-gpu.txt
+jiwer>=3
+datasets>=2.19
+playwright>=1.40

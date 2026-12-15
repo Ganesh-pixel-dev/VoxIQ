@@ -1,6 +1,7 @@
 """Drives the real UI with Playwright + Edge and a fake microphone to produce docs/screenshots/.
 Start the server first (python main.py). Needs: pip install playwright."""
-import pathlib, sys
+import pathlib
+
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -19,7 +20,7 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto("http://127.0.0.1:8000/")
-    page.wait_for_selector("#status .chip")
+    page.wait_for_selector("#status span")
     page.screenshot(path=OUT / "01-setup.png")
 
     page.set_input_files("#resume", str(S / "resume.txt"))
@@ -28,7 +29,7 @@ with sync_playwright() as p:
     page.wait_for_selector(".q", timeout=120000)
     page.locator("#questions").screenshot(path=OUT / "02-questions.png")
 
-    page.locator(".q button", has_text="Practise").first.click()
+    page.locator(".q-pick").first.click()
     page.wait_for_selector("#practice:not([hidden])")
     page.locator("#practice").screenshot(path=OUT / "03-practice.png")
 
@@ -43,9 +44,9 @@ with sync_playwright() as p:
     page.locator(".check").nth(1).screenshot(path=OUT / "05-filler-evidence.png")
 
     page.set_input_files("#file", str(S / "attempt2.wav"))   # second attempt by upload
-    page.wait_for_selector(".compare-hero", timeout=180000)
+    page.wait_for_selector(".compare", timeout=180000)
     page.wait_for_timeout(500)
-    page.locator(".compare-hero").screenshot(path=OUT / "06-compare-hero.png")
+    page.locator(".compare").screenshot(path=OUT / "06-compare-hero.png")
     page.screenshot(path=OUT / "07-full-review.png", full_page=True)
 
     page.click("#suggest-btn")
@@ -55,12 +56,12 @@ with sync_playwright() as p:
     m = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
     mp = m.new_page()
     mp.goto("http://127.0.0.1:8000/")
-    mp.wait_for_selector("#status .chip")
+    mp.wait_for_selector("#status span")
     mp.screenshot(path=OUT / "09-mobile-setup.png", full_page=True)
     mp.set_input_files("#resume", str(S / "resume.txt"))
     mp.click("#make-q")
     mp.wait_for_selector(".q", timeout=120000)
-    mp.locator(".q button", has_text="Practise").first.click()
+    mp.locator(".q-pick").first.click()
     mp.set_input_files("#file", str(S / "attempt2.wav"))
     mp.wait_for_selector("#review .checks", timeout=180000)
     mp.screenshot(path=OUT / "10-mobile-review.png", full_page=True)

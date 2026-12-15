@@ -1,6 +1,6 @@
 import pytest
 
-from voxiq.fillers import detect, load_config, words_from_text, FillerConfig
+from voxiq.fillers import FillerConfig, detect, load_config, words_from_text
 
 
 def labels(text, config=None):
@@ -14,6 +14,7 @@ def labels(text, config=None):
     ("So basically I fixed the bug.", ["so basically"]),
     ("It is basically a wrapper.", ["basically"]),
     ("Matlab I wrote the parser myself.", ["matlab"]),
+    ("The model was slow, matlab, the data was too big.", ["matlab"]),
     ("It was slow, you know, because of the join.", ["you know"]),
     ("Actually, I changed the schema.", ["actually"]),
     ("I changed it. Actually I rewrote it.", ["actually"]),
@@ -43,6 +44,10 @@ def test_filler_uses_are_counted(text, expected):
     "It is right now in production.",
     "I did not know na the answer",
     "The model is basic and the sorting is fast.",
+    "I used MATLAB for signal processing.",
+    "I wrote the filter in matlab and tested it.",
+    "Matlab code was given to us by the lab.",
+    "We simulated it with Simulink and Matlab.",
 ])
 def test_non_filler_uses_are_ignored(text):
     assert labels(text) == []

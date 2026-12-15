@@ -38,3 +38,18 @@ def test_fallback_to_repeated_keywords():
 def test_no_jd():
     c = coverage("", ["anything"])
     assert not c["has_jd"] and c["mentioned"] == []
+
+
+def test_everyday_words_are_not_skills():
+    # "rest", "spring", "express", "excel", "node", "react" are also plain English
+    jd = "Python, REST APIs, Spring Boot, Express, Node.js, Excel, React"
+    c = coverage(jd, ["I took the rest of the spring semester to express my ideas.",
+                      "I excel at teamwork and I react quickly to a node failure."])
+    assert c["mentioned"] == []
+
+
+def test_ambiguous_skills_still_match_when_used_as_tech():
+    found = find_skills("I built a rest api with express js on node js, used react hooks and Spring Boot. I know Excel.")
+    for s in ["REST APIs", "Express", "Node.js", "React", "Spring", "Excel"]:
+        assert s in found
+    assert {"React", "Node.js", "REST APIs"} <= set(find_skills("Requirements: React, Node, REST"))

@@ -15,8 +15,8 @@ def _row(label, before, after, better, unit=""):
     return {"label": label, "before": before, "after": after, "unit": unit, "verdict": verdict}
 
 
-def compare(a: dict, b: dict) -> dict:
-    """a is the earlier attempt, b the later one."""
+def compare(a: dict, b: dict, same_jd: bool = True) -> dict:
+    """a is the earlier attempt, b the later one. JD coverage is only compared when both used the same JD."""
     fa, fb = check(a, "fillers"), check(b, "fillers")
     pa, pb = check(a, "pace"), check(b, "pace")
     sa, sb = check(a, "star"), check(b, "star")
@@ -30,7 +30,7 @@ def compare(a: dict, b: dict) -> dict:
         _row("Filler count", fa["value"], fb["value"], lambda x, y: y < x),
         _row("STAR parts present", sa["value"], sb["value"], lambda x, y: y > x, "of 4"),
     ]
-    both_jd = ja["status"] != "skipped" and jb["status"] != "skipped"
+    both_jd = same_jd and ja["status"] != "skipped" and jb["status"] != "skipped"
     if both_jd:
         rows.append(_row("Job requirements mentioned", ja["value"], jb["value"], lambda x, y: y > x))
     rows.append(_row("Pace (words per minute)", pa["value"], pb["value"],
@@ -39,6 +39,8 @@ def compare(a: dict, b: dict) -> dict:
                      lambda x, y: _distance(y, llo, lhi) < _distance(x, llo, lhi)))
 
     notes = []
+    if not same_jd:
+        notes.append("The job description changed between these attempts, so job description coverage is not compared.")
     parts_a, parts_b = sa["evidence"]["parts"], sb["evidence"]["parts"]
     gained = [p for p in parts_b if parts_b[p]["present"] and not parts_a[p]["present"]]
     lost = [p for p in parts_a if parts_a[p]["present"] and not parts_b[p]["present"]]
@@ -54,9 +56,10 @@ def compare(a: dict, b: dict) -> dict:
         if ma - mb:
             notes.append("No longer mentioned: " + ", ".join(sorted(ma - mb)) + ".")
     ca, cb = fa["evidence"]["by_label"], fb["evidence"]["by_label"]
-    for label in sorted(set(ca) | set(cb)):
-        if ca.get(label, 0) != cb.get(label, 0):
-            notes.append(f'"{label}": {ca.get(label, 0)} to {cb.get(label, 0)}.')
+    changed = [f'"{label}" {ca.get(label, 0)} to {cb.get(label, 0)}'
+               for label in sorted(set(ca) | set(cb)) if ca.get(label, 0) != cb.get(label, 0)]
+    if changed:
+        notes.append("Filler words: " + ", ".join(changed) + ".")
     return {
         "rows": rows,
         "notes": notes,

@@ -1,0 +1,4 @@
+# Optional, NVIDIA GPU only: on Windows ctranslate2 finds its CUDA 12 libraries through a CUDA build of PyTorch.
+# Install the CUDA build from https://pytorch.org (the plain PyPI wheel may be CPU-only). About 2 GB.
+-r requirements.txt
+torch>=2.3

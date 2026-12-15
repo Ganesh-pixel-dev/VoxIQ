@@ -1,0 +1,17 @@
+[project]
+name = "voxiq"
+version = "0.3.0"
+description = "Practise interview answers out loud and see exactly what improved. Runs locally."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+extend-exclude = ["_old", ".venv", "eval/data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = ["E501", "B008"]  # long prose strings and regexes stay on one line; B008 flags FastAPI File()/Form()

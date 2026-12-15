@@ -69,6 +69,15 @@ KNOW_COMPLEMENT = {
 }
 LIKE_LEAD_IN = {"was", "were", "is", "are", "it's", "i'm", "he's", "she's", "and", "but", "so", "just", "be", "been"}
 LIKE_VERB_BEFORE = {"would", "i", "we", "you", "they", "looks", "look", "feel", "feels", "something", "much", "more", "most"}
+# "matlab" is Hindi for "I mean", but MATLAB is also a tool engineering students name all the time.
+MATLAB_TOOL_BEFORE = {
+    "in", "using", "use", "used", "with", "on", "of", "and", "or", "learn", "learnt", "learned", "know",
+    "wrote", "write", "written", "coded", "code", "the", "a", "via", "through", "like", "python", "simulink",
+}
+MATLAB_TOOL_AFTER = {
+    "code", "script", "scripts", "for", "to", "and", "simulink", "toolbox", "program", "programs", "function",
+    "functions", "file", "files", "model", "models", "simulation", "simulations", "project", "skills", "or",
+}
 LITERALLY_INTENSIFIED = {
     "i", "we", "it", "they", "he", "she", "every", "everything", "everyone", "everybody",
     "nothing", "nobody", "so", "just", "like", "my", "the", "no",
@@ -115,6 +124,11 @@ def _contextual(name, words, i):
         return span if (opens or before_clause or nn in LITERALLY_INTENSIFIED) else 0
     if name in ("kind of", "sort of"):
         return 0 if pn in NOT_FILLER_BEFORE_KIND else span
+    if name == "matlab":
+        raw = words[i].text.strip(".,;:!?\"'()")
+        if raw.isupper() or pn in MATLAB_TOOL_BEFORE or nn in MATLAB_TOOL_AFTER:
+            return 0
+        return span if (opens or before_clause) else 0
     if name == "na":
         return span if (before_clause or n is None) else 0
     if name == "right":
