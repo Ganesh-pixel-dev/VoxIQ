@@ -1,5 +1,6 @@
 """Speech to text with word timestamps, using faster-whisper (CTranslate2)."""
 import logging
+import os
 import threading
 from dataclasses import dataclass
 
@@ -13,6 +14,12 @@ from .fillers import Word
 PROMPT = "Um, so, uh, I think it was, hmm, the first one, uh, yes."
 SAMPLE_RATE = 16000  # Whisper works on 16 kHz mono
 log = logging.getLogger("voxiq")
+
+# The model download from Hugging Face prints warnings about symlinks and tokens on Windows that mean
+# nothing to the user. Telemetry off as well. A value the user set themselves wins.
+for _name in ("HF_HUB_DISABLE_SYMLINKS_WARNING", "HF_HUB_DISABLE_TELEMETRY"):
+    os.environ.setdefault(_name, "1")
+os.environ.setdefault("HF_HUB_VERBOSITY", "error")
 
 
 class AudioError(ValueError):

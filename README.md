@@ -25,7 +25,7 @@ With an NVIDIA GPU on Windows, also install `requirements-gpu.txt` (PyTorch with
 
 The first answer you analyse downloads Whisper `small.en` (about 500 MB) and loads it, so it is slow once. On a CPU-only machine set `VOXIQ_WHISPER_DEVICE=cpu`. Settings are environment variables, listed in `.env.example` (Whisper model, Ollama model, limits, data folder).
 
-Tests: `.venv/Scripts/python -m pytest tests` (93 tests, no models needed; Whisper and the LLM are replaced by fakes). Lint: `ruff check .`. Both run on GitHub Actions for every push.
+Tests: `.venv/Scripts/python -m pytest tests` (95 tests, no models needed; Whisper and the LLM are replaced by fakes). Lint: `ruff check .`. Both run on GitHub Actions for every push.
 
 If Ollama is not running the app still works: résumé questions fall back to templates built from your project names and skills, and are labelled as templates. Rewrites need Ollama. Writing questions gets 60 seconds in total (`VOXIQ_QUESTIONS_BUDGET`); if the model is slower than that, the remaining questions come from templates and the page says so.
 
@@ -79,7 +79,7 @@ Reproduce with `python eval/fetch_librispeech.py` then `python eval/wer.py`. To 
 - Questions from a 1.5B model can be generic or slightly wrong. Some come from templates, and each question says which. Skip the bad ones.
 - Résumé parsing expects ordinary headings (Projects, Experience, Skills). Questions come from projects and up to two internships or jobs. Lines a PDF wrapped are joined back to their bullet using simple rules, which can still get an unusual layout wrong. Scanned PDFs are not supported (no OCR).
 - STAR: one sentence can count for several parts ("During the hackathon I wrote the parser" is Situation and Action).
-- The suggested rewrite is a model's guess. It is told to use only what you said and to leave placeholders, but it can still add things. It is shown as a suggestion, never as your words.
+- The suggested rewrite is a model's guess. It gets your transcript with the fillers taken out, is told to use only what you said, not to change your role and to leave placeholders, but it can still add things. It is shown as a suggestion, never as your words.
 - Accents and microphones: untested, see above.
 
 ## Licence
