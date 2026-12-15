@@ -25,9 +25,23 @@ With an NVIDIA GPU on Windows, also install `requirements-gpu.txt` (PyTorch with
 
 The first answer you analyse downloads Whisper `small.en` (about 500 MB) and loads it, so it is slow once. On a CPU-only machine set `VOXIQ_WHISPER_DEVICE=cpu`. Settings are environment variables, listed in `.env.example` (Whisper model, Ollama model, limits, data folder).
 
-Tests: `.venv/Scripts/python -m pytest tests` (86 tests, no models needed; Whisper and the LLM are replaced by fakes). Lint: `ruff check .`. Both run on GitHub Actions for every push.
+Tests: `.venv/Scripts/python -m pytest tests` (93 tests, no models needed; Whisper and the LLM are replaced by fakes). Lint: `ruff check .`. Both run on GitHub Actions for every push.
 
 If Ollama is not running the app still works: résumé questions fall back to templates built from your project names and skills, and are labelled as templates. Rewrites need Ollama. Writing questions gets 60 seconds in total (`VOXIQ_QUESTIONS_BUDGET`); if the model is slower than that, the remaining questions come from templates and the page says so.
+
+## Command line and AI agents
+
+The same checks run from a terminal, which is also how an AI agent (Claude Code, Codex, Cursor) uses VoxIQ:
+
+```bash
+python -m voxiq status                                        # are the models set up?
+python -m voxiq questions resume.pdf --jd job.txt            # questions from your résumé
+python -m voxiq analyze answer.m4a --question "Tell me about Drishti AI." --jd job.txt
+python -m voxiq rewrite 7                                     # suggested rewrite of attempt 7 (needs Ollama)
+python -m voxiq serve                                         # the web page, for recording with the mic
+```
+
+Answering the same question again prints a comparison with the previous attempt. Add `--json` for raw data. `SKILL.md` tells an agent how to set it up and use it, and `python tools/make_skill_zip.py` packs it as a skill zip in `dist/` (only the files needed to run it; no tests, samples or personal data).
 
 ## What each check does
 
@@ -67,6 +81,10 @@ Reproduce with `python eval/fetch_librispeech.py` then `python eval/wer.py`. To 
 - STAR: one sentence can count for several parts ("During the hackathon I wrote the parser" is Situation and Action).
 - The suggested rewrite is a model's guess. It is told to use only what you said and to leave placeholders, but it can still add things. It is shown as a suggestion, never as your words.
 - Accents and microphones: untested, see above.
+
+## Licence
+
+VoxIQ is MIT licensed (see `LICENSE`).
 
 ## Licences of what it uses
 

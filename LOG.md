@@ -95,3 +95,12 @@ Low
 - [ ] Practice history across questions (which questions you practised, how many attempts). New feature, not started.
 - [ ] `docs/screenshots/` show the old design; refresh with `tools/screenshots.py` once Whisper is downloaded.
 - [ ] LICENSE, Indian-accent test, lock file (from the earlier list).
+
+## 2026-12-14 (night): command line and agent skill
+
+- Added `python -m voxiq` (`voxiq/cli.py`): `status`, `questions`, `analyze`, `rewrite`, `serve`, with `--json`. Plain-text output keeps the no-score rule and shows evidence; exit code 2 for problems the user can fix.
+- Moved the "audio file to stored attempt" steps into `voxiq/pipeline.py`, used by the web app and the CLI, so there is one copy.
+- Added `SKILL.md` (agent instructions; job-data tools only when the user asks, never send résumé or recordings out), `tools/make_skill_zip.py` (zip with SKILL.md at the root, 29 files, refuses data/.env/recordings), `LICENSE` (MIT), version 0.3.0.
+- Tests: 93 passed (7 new CLI tests), ruff clean. The zip was unpacked in a clean folder and `status`, `questions` and the error path were run from there. Not run: `analyze` with the real Whisper model, `rewrite` with real Ollama, and the skill inside an actual agent.
+- [x] LICENSE (MIT chosen; change it before listing if you want to keep all rights).
+- [ ] Upload the zip to Agensi as a free listing and watch views/installs.

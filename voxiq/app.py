@@ -1,23 +1,21 @@
 """FastAPI app. Heavy parts (Whisper, the LLM) are injected so the routes can be tested with fakes."""
-import io
 import logging
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-import soundfile as sf
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import config, llm, questions, scoring, suggest
+from . import config, llm, questions, suggest
 from .compare import compare
 from .fillers import load_config
+from .pipeline import AUDIO_TYPES, run_attempt, same_jd
 from .resume import ResumeError, extract_text, parse
-from .store import Store, normalise, question_id
-from .transcribe import SAMPLE_RATE, AudioError, Transcriber
+from .store import Store, question_id
+from .transcribe import AudioError, Transcriber
 
-AUDIO_TYPES = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".mp4", ".flac", ".oga"}
 FRONTEND = config.ROOT / "frontend"
 log = logging.getLogger("voxiq")
 
@@ -27,10 +25,6 @@ def _host(value: str) -> str:
     if "//" in value:
         value = urlsplit(value).netloc
     return value.rsplit(":", 1)[0].strip("[]").lower() if value else ""
-
-
-def _same_jd(x: str, y: str) -> bool:
-    return normalise(x) == normalise(y)
 
 
 def _read_limited(upload: UploadFile, max_mb: int) -> bytes:
@@ -104,30 +98,16 @@ def create_app(transcriber=None, ask_json=None, ask_text=None, data_dir=None, ll
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
             tmp.write(data)
         try:
-            transcript = transcriber.transcribe(tmp.name)
+            return run_attempt(tmp.name, question, job_description, transcriber, store, filler_cfg)
         except AudioError as e:
             raise HTTPException(422, str(e)) from e
         except Exception as e:
-            log.exception("Transcription failed")
-            raise HTTPException(500, f"Speech recognition failed ({type(e).__name__}: {e}). "
+            log.exception("Analysing the answer failed")
+            raise HTTPException(500, f"Checking the answer failed ({type(e).__name__}: {e}). "
                                      "If this mentions CUDA, try VOXIQ_WHISPER_DEVICE=cpu. "
                                      "The full error is in the server window.") from e
         finally:
             Path(tmp.name).unlink(missing_ok=True)
-        result = scoring.analyse(transcript.words, transcript.duration, job_description, filler_cfg)
-        if transcript.audio is not None:
-            # browsers record WebM without a seek index, so I store WAV to make "click a filler to hear it" work
-            buf = io.BytesIO()
-            sf.write(buf, transcript.audio, SAMPLE_RATE, format="WAV", subtype="PCM_16")
-            data, suffix = buf.getvalue(), ".wav"
-        attempt = store.add(question, job_description, data, suffix, result)
-        earlier = [a for a in store.for_question(attempt["question_id"]) if a["id"] != attempt["id"]]
-        attempt["compare"] = (compare(earlier[-1]["result"], result,
-                                      same_jd=_same_jd(earlier[-1]["job_description"], job_description))
-                              if earlier else None)
-        attempt["compared_with"] = earlier[-1]["id"] if earlier else None
-        attempt["attempt_number"] = len(earlier) + 1
-        return attempt
 
     @app.get("/api/attempts")
     def attempts(question: str):
@@ -139,7 +119,7 @@ def create_app(transcriber=None, ask_json=None, ask_text=None, data_dir=None, ll
         x, y = store.get(a), store.get(b)
         if not x or not y:
             raise HTTPException(404, "Attempt not found.")
-        same = _same_jd(x["job_description"], y["job_description"])
+        same = same_jd(x["job_description"], y["job_description"])
         return {"a": x, "b": y, "compare": compare(x["result"], y["result"], same_jd=same)}
 
     @app.get("/api/attempts/{attempt_id}/audio")

@@ -1,6 +1,6 @@
 [project]
 name = "voxiq"
-version = "0.2.0"
+version = "0.3.0"
 description = "Practise interview answers out loud and see exactly what improved. Runs locally."
 requires-python = ">=3.10"
 

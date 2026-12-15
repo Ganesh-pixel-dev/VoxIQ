@@ -17,6 +17,8 @@ Local interview-practice tool. The user uploads a résumé, optionally pastes a 
 - The server only answers to hosts in `VOXIQ_ALLOWED_HOSTS` and refuses cross-site POSTs (middleware in `app.py`). Keep that.
 - Frontend: plain HTML/CSS/JS in `frontend/` (no build step, no framework). Design: an answer sheet (white sheet, blue ink, ruled transcript with a red margin, fillers ringed in red), one system sans-serif font, no monospace labels, no all-caps, no pills or side stripes. Keep it that way; see the slop audit in `LOG.md`.
 - `voxiq/app.py` — routes; heavy parts (transcriber, LLM) are **injected** so tests use fakes.
+- `voxiq/pipeline.py` — one answer from audio file to stored attempt; used by both `app.py` and `cli.py`. Change the flow there, not in each caller.
+- `voxiq/cli.py` (`python -m voxiq ...`) — command line for terminals and AI agents. `SKILL.md` is the agent instructions; `tools/make_skill_zip.py` builds the Agensi zip into `dist/` (git-ignored). Keep `SKILL.md` in step with the CLI, and keep its "no overall score" and "job data tools only when asked" rules.
 - Analysis pipeline: `transcribe.py` → `fillers.py` → `scoring.py` (sentences, 5 checks) using `star.py`, `jd.py` + `skills.py` → `compare.py`.
 - LLM features: `questions.py` (one call per project, source line set by code), `suggest.py` (rewrite + follow-up), `llm.py` (Ollama client).
 - Storage: `store.py` → `data/voxiq.db` + `data/audio/<id>.wav` (git-ignored).
@@ -27,7 +29,7 @@ Local interview-practice tool. The user uploads a résumé, optionally pastes a 
 
 ```bash
 .venv/Scripts/python main.py                 # app at http://127.0.0.1:8000
-.venv/Scripts/python -m pytest tests -q      # 86 tests, no models needed, ~3 s
+.venv/Scripts/python -m pytest tests -q      # 93 tests, no models needed, ~3 s
 .venv/Scripts/python -m ruff check .         # lint, must pass (CI runs both)
 ollama pull qwen2.5:1.5b                     # needed for LLM questions/rewrites
 ```

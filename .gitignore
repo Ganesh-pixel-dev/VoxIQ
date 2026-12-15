@@ -16,3 +16,5 @@ eval/my_voice/*.txt
 eval/my_voice/*.m4a
 eval/my_voice/*.mp3
 eval/my_voice/*.webm
+# skill zip built by tools/make_skill_zip.py
+dist/
