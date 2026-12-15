@@ -53,3 +53,12 @@ def test_ambiguous_skills_still_match_when_used_as_tech():
     for s in ["REST APIs", "Express", "Node.js", "React", "Spring", "Excel"]:
         assert s in found
     assert {"React", "Node.js", "REST APIs"} <= set(find_skills("Requirements: React, Node, REST"))
+
+
+def test_reason_says_how_many_missing_were_left_out():
+    from voxiq.scoring import jd_check
+    many = [{"skill": s} for s in ["SQL", "Django", "REST APIs", "Git", "Docker", "Debugging", "Communication"]]
+    cov = {"has_jd": True, "requirements": many + [{"skill": "Python"}], "mentioned": [{"skill": "Python"}], "missing": many}
+    assert "Debugging and 1 more." in jd_check(cov)["reason"]
+    few = {"has_jd": True, "requirements": many[:2], "mentioned": [], "missing": many[:2]}
+    assert jd_check(few)["reason"].endswith("Not mentioned: SQL, Django.")

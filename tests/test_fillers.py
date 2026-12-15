@@ -74,3 +74,18 @@ def test_custom_file(tmp_path):
     p = tmp_path / "f.json"
     p.write_text('{"always": ["yaar"], "contextual": {}}')
     assert labels("It broke yaar. Um.", load_config(str(p))) == ["yaar"]
+
+
+def test_rewrite_input_has_no_fillers_and_keeps_sentence_ends(monkeypatch):
+    from voxiq.suggest import rewrite, without_fillers
+    words = [("Matlab,", True), ("I", False), ("kept", False), ("testing", False), ("it,", False), ("na.", True),
+             ("In", False), ("the", False), ("end", False), ("it", False), ("worked.", False)]
+    result = {"transcript": "unused", "words": [{"t": t, "f": f} for t, f in words]}
+    assert without_fillers(result) == "I kept testing it. In the end it worked."
+    # a real word that is not flagged stays: MATLAB the tool must survive when it was not a filler
+    tool = {"transcript": "I used MATLAB.", "words": [{"t": "I", "f": False}, {"t": "used", "f": False}, {"t": "MATLAB.", "f": False}]}
+    assert without_fillers(tool) == "I used MATLAB."
+    seen = []
+    monkeypatch.setattr("voxiq.suggest.weakest", lambda r: "Too many fillers (22.7 per minute).")
+    rewrite("Q?", result, ask=lambda system, user: seen.append(user) or "x")
+    assert "Matlab" not in seen[0] and "na." not in seen[0] and "fillers" not in seen[0].lower()

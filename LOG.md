@@ -104,3 +104,13 @@ Low
 - Tests: 93 passed (7 new CLI tests), ruff clean. The zip was unpacked in a clean folder and `status`, `questions` and the error path were run from there. Not run: `analyze` with the real Whisper model, `rewrite` with real Ollama, and the skill inside an actual agent.
 - [x] LICENSE (MIT chosen; change it before listing if you want to keep all rights).
 - [ ] Upload the zip to Agensi as a free listing and watch views/installs.
+
+## 2026-12-15: skill tested as a buyer would
+
+- Installed the zip into `~/.claude/skills/voxiq`, set it up by following `SKILL.md` only (fresh venv, `pip install -r requirements.txt`), pulled `qwen2.5:1.5b`. Claude Code listed the skill straight away.
+- Ran with real models on this laptop (CPU, no CUDA libs): `analyze` on `samples/attempt1.wav` (6 min, mostly the Whisper download) and `attempt2.wav` (6 s, comparison correct), `questions` with Ollama (8 s, model and template questions labelled), `rewrite` (2 s).
+- Fixed: the JD reason cut the missing list at 6 without saying so, now "... and 1 more". Hugging Face symlink/token warnings hidden and its telemetry off (`transcribe.py`).
+- Fixed: the rewrite read the Hindi filler "matlab" as MATLAB, invented "I led a team" and wrote about "fillers". It now gets the transcript without fillers, no filler hint, and is told not to change the speaker's role. Two reruns stayed with what was said.
+- Tests: 95 passed, ruff clean. Still not done: a real person's voice on a real mic, and the skill driven end to end by an agent in a fresh chat.
+- [ ] "tested it on 40 photos" does not count as the JD skill "Testing" (word forms are not matched).
+- [ ] Upload the zip to Agensi as a free listing and watch views/installs.

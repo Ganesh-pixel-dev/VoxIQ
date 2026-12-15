@@ -29,7 +29,7 @@ Local interview-practice tool. The user uploads a résumé, optionally pastes a 
 
 ```bash
 .venv/Scripts/python main.py                 # app at http://127.0.0.1:8000
-.venv/Scripts/python -m pytest tests -q      # 93 tests, no models needed, ~3 s
+.venv/Scripts/python -m pytest tests -q      # 95 tests, no models needed, ~3 s
 .venv/Scripts/python -m ruff check .         # lint, must pass (CI runs both)
 ollama pull qwen2.5:1.5b                     # needed for LLM questions/rewrites
 ```

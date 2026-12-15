@@ -102,7 +102,8 @@ def jd_check(cov):
     total, hit = len(cov["requirements"]), len(cov["mentioned"])
     share = hit / total if total else 0
     status = "met" if share >= 0.6 else ("close" if share >= 0.3 else "miss")
-    miss = ", ".join(m["skill"] for m in cov["missing"][:6])
+    missing = cov["missing"]
+    miss = ", ".join(m["skill"] for m in missing[:6]) + (f" and {len(missing) - 6} more" if len(missing) > 6 else "")
     reason = f"You mentioned {hit} of {total} requirements from the job description." + (f" Not mentioned: {miss}." if miss else "")
     return {"key": "jd", "title": "Job description coverage", "status": status, "value": hit, "unit": f"of {total} requirements",
             "reason": reason,
